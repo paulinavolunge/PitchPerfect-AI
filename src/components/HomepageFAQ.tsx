@@ -9,7 +9,7 @@ const FAQS: QA[] = [
   },
   {
     q: 'Do I need to sign up or add a card to try it?',
-    a: 'No. Your first cold call round is free with no signup and no credit card. You only create an account when you want to unlock your full scorecard, save history, or run more rounds.',
+    a: 'No. Your first cold call round is free with no signup and no credit card. Create a free account to practice more. Detailed feedback for the guest round is a paid unlock.',
   },
   {
     q: 'What objections can the AI prospect throw at me?',

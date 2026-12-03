@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect, useCallback, useMemo, Suspense } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { motion, AnimatePresence } from 'framer-motion';
-import { MessageSquare, Mic, ArrowRight, RotateCcw, Trophy, XCircle, ChevronRight, UserPlus, Lock, Sparkles, Volume2, Star, Clock, Loader2 } from 'lucide-react';
+import { MessageSquare, Mic, ArrowRight, RotateCcw, Trophy, XCircle, CheckCircle2, ChevronRight, UserPlus, Lock, Sparkles, Volume2, Star, Clock, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { useFreeTrialLimit } from '@/hooks/useFreeTrialLimit';
@@ -241,7 +241,7 @@ const GamifiedRoleplay: React.FC<GamifiedRoleplayProps> = ({
   const RESPONSE_TIMER_MAX = 15;
   const [patience, setPatience] = useState(100);
   const [timerSeconds, setTimerSeconds] = useState(RESPONSE_TIMER_MAX);
-  const [responseTimes, setResponseTimes] = useState<number[]>([]);
+  const responseTimesRef = useRef<number[]>([]);
   const [hungUp, setHungUp] = useState(false);
   const [showHangUpAnimation, setShowHangUpAnimation] = useState(false);
   const [hangUpReason, setHangUpReason] = useState('');
@@ -839,6 +839,7 @@ const GamifiedRoleplay: React.FC<GamifiedRoleplayProps> = ({
         trackEvent('roleplay_turn_failed', { session_id: sessionIdRef.current, turn_id: turnId, scenario: selectedObjection?.id ?? presetScenario?.objectionLabel ?? 'custom', input_mode: inputMode, success: false, error_type: result.errorType, retry_count: retryCount, model_latency_ms: result.latencyMs, total_ai_response_latency_ms: result.totalLatencyMs ?? result.latencyMs });
         return;
       }
+      responseTimesRef.current.push(responseTime);
       if (isServerProspect && result.prospectState) {
         budgetStateRef.current=result.prospectState;
         patienceRef.current=result.prospectState.patience;
@@ -852,6 +853,7 @@ const GamifiedRoleplay: React.FC<GamifiedRoleplayProps> = ({
         await speakText(result.text);
         if (!mountedRef.current || activeAttemptRef.current !== attemptId) return;
         setBudgetSpeaking(false);
+        lastProspectMsgTimeRef.current = Date.now();
         if (result.prospectState.hungUp || result.prospectState.nextStepEarned) {
           setHungUp(result.prospectState.hungUp);
           await runDebriefRef.current!(allMessages);
@@ -859,7 +861,6 @@ const GamifiedRoleplay: React.FC<GamifiedRoleplayProps> = ({
         return;
       }
       setFailedTurn(null);
-      setResponseTimes(prev => [...prev, responseTime]);
       const wordCount = text.split(/\s+/).filter(Boolean).length;
       const patienceDrop = wordCount <= 1 ? 25 : wordCount < 3 ? 15 : wordCount < 5 ? 8 : 3;
       const newPatience = Math.max(0, patienceRef.current - patienceDrop);
@@ -1000,11 +1001,12 @@ const GamifiedRoleplay: React.FC<GamifiedRoleplayProps> = ({
     }
 
     // Build session stats
+    const responseTimes = responseTimesRef.current;
     const avgTime = responseTimes.length > 0
       ? Math.round(responseTimes.reduce((a, b) => a + b, 0) / responseTimes.length)
       : 0;
     const sessionStats = {
-      roundsCompleted: budgetOutcome?.turnCount ?? Math.min(currentRound, MAX_ROUNDS),
+      roundsCompleted: budgetOutcome?.turnCount ?? responseTimes.length,
       avgResponseTime: avgTime,
       finalPatience: budgetOutcome?.patience ?? patienceRef.current,
       hungUp: budgetOutcome ? budgetOutcome.hungUp : hungUp || patienceRef.current <= 0,
@@ -1018,6 +1020,9 @@ const GamifiedRoleplay: React.FC<GamifiedRoleplayProps> = ({
 
     // Hoisted so the `finally` persistence call can read the real score/feedback.
     // Feedback remains null for an unscored session, so persistence cannot charge it.
+    // A coaching grade does not prove the buyer accepted a next step.
+    // Only scenarios with an explicit server outcome can confirm it.
+    const won = budgetOutcome?.nextStepEarned === true && !sessionStats.hungUp;
     let finalScore = 0;
     let feedbackData: any = null;
 
@@ -1106,8 +1111,6 @@ const GamifiedRoleplay: React.FC<GamifiedRoleplayProps> = ({
 
         console.log('API score:', apiScore, 'Local score:', localScore, 'Final:', finalScore);
 
-        const won = budgetOutcome ? budgetOutcome.nextStepEarned : !didHangUp && !lowPatience && finalScore >= 70;
-
         feedbackData = {
           score: finalScore,
           strengths: parsed.strengths ?? ['Engaged with the prospect'],
@@ -1143,7 +1146,6 @@ const GamifiedRoleplay: React.FC<GamifiedRoleplayProps> = ({
         if (didHangUp) localScore = Math.min(localScore, 30);
         else if (lowPatience) localScore = Math.min(localScore, 50);
         finalScore = localScore;
-        const won = budgetOutcome ? budgetOutcome.nextStepEarned : !didHangUp && !lowPatience && localScore >= 70;
 
         const gaps = sessionStats.hungUp
           ? [budgetOutcome ? 'The prospect ended the call before a next step was earned.' : 'The prospect lost patience before you could finish. Work on being more concise and responding faster.', 'Consider asking more discovery questions', 'Provide more specific evidence and ROI data']
@@ -1219,7 +1221,7 @@ const GamifiedRoleplay: React.FC<GamifiedRoleplayProps> = ({
       setIsTransitioningToDebrief(false);
       setPhase('debrief');
     }
-  }, [selectedObjection, isCustomMode, customScenario, incrementAttempt, refreshCount, computeLocalScore, stopSpeech, responseTimes, currentRound, hungUp, showHangUpAnimation, isColdCallHook, getAuthToken, isServerProspect]);
+  }, [selectedObjection, isCustomMode, customScenario, incrementAttempt, refreshCount, computeLocalScore, stopSpeech, hungUp, showHangUpAnimation, isColdCallHook, getAuthToken, isServerProspect]);
 
   // Keep ref always pointing to latest runDebrief
   runDebriefRef.current = runDebrief;
@@ -1424,7 +1426,7 @@ const GamifiedRoleplay: React.FC<GamifiedRoleplayProps> = ({
     setPatience(100);
     patienceRef.current = 100;
     setTimerSeconds(RESPONSE_TIMER_MAX);
-    setResponseTimes([]);
+    responseTimesRef.current = [];
     setHungUp(false);
     setShowHangUpAnimation(false);
     setHangUpReason('');
@@ -1487,7 +1489,7 @@ const GamifiedRoleplay: React.FC<GamifiedRoleplayProps> = ({
     setPatience(100);
     patienceRef.current = 100;
     setTimerSeconds(RESPONSE_TIMER_MAX);
-    setResponseTimes([]);
+    responseTimesRef.current = [];
     setHungUp(false);
     setShowHangUpAnimation(false);
     setHangUpReason('');
@@ -1824,6 +1826,8 @@ const GamifiedRoleplay: React.FC<GamifiedRoleplayProps> = ({
         >
           {won ? (
             <Trophy className="w-16 h-16 mx-auto text-yellow-500 mb-3" />
+          ) : !debrief.sessionStats?.hungUp && (debrief.sessionStats?.finalPatience ?? 100) >= 30 && debrief.score >= 70 ? (
+            <CheckCircle2 className="w-16 h-16 mx-auto text-green-600 mb-3" />
           ) : (
             <XCircle className="w-16 h-16 mx-auto text-destructive mb-3" />
           )}
@@ -1831,23 +1835,27 @@ const GamifiedRoleplay: React.FC<GamifiedRoleplayProps> = ({
             {debrief.sessionStats?.hungUp
               ? 'Prospect Hung Up'
               : debrief.won
-                ? 'Deal Won!'
+                ? 'Next Step Earned'
                 : debrief.sessionStats && debrief.sessionStats.finalPatience < 30
                   ? 'Deal Lost'
-                  : debrief.score >= 40
-                    ? 'Almost There. Keep Practicing.'
-                    : 'Deal Lost'}
+                  : debrief.score >= 70
+                    ? 'Strong Round'
+                    : debrief.score >= 40
+                      ? 'Almost There. Keep Practicing.'
+                      : 'Deal Lost'}
           </h2>
           <p className="text-muted-foreground mt-1">
             {debrief.sessionStats?.hungUp
               ? (debrief.sessionStats.state ? 'The prospect ended the call before a next step was earned.' : 'The prospect ran out of patience and ended the call.')
               : debrief.won
-                ? 'You earned the prospect\'s trust.'
+                ? 'The prospect agreed to a next step.'
                 : debrief.sessionStats && debrief.sessionStats.finalPatience < 30
                   ? 'The prospect was losing patience. The deal slipped away.'
-                  : debrief.score >= 40
-                    ? 'Getting closer! A few tweaks and you\'ll close it next time.'
-                    : 'The prospect wasn\'t convinced.'}
+                  : debrief.score >= 70
+                    ? 'Review your feedback and try another objection.'
+                    : debrief.score >= 40
+                      ? 'Getting closer! A few tweaks and you\'ll close it next time.'
+                      : 'The prospect wasn\'t convinced.'}
           </p>
         </motion.div>
 
@@ -1911,12 +1919,12 @@ const GamifiedRoleplay: React.FC<GamifiedRoleplayProps> = ({
             <h3 className="font-semibold text-foreground mb-3">📊 Session Stats</h3>
             <div className="grid grid-cols-2 gap-3 text-sm">
               <div className="flex flex-col">
-                <span className="text-muted-foreground">Rounds Completed</span>
-                <span className="font-semibold text-foreground">{debrief.sessionStats.roundsCompleted}/{isServerProspect ? 6 : MAX_ROUNDS}</span>
+                <span className="text-muted-foreground">Responses Sent</span>
+                <span className="font-semibold text-foreground">{debrief.sessionStats.roundsCompleted}</span>
               </div>
               <div className="flex flex-col">
                 <span className="text-muted-foreground">Avg Response Time</span>
-                <span className="font-semibold text-foreground">{debrief.sessionStats.avgResponseTime}s</span>
+                <span className="font-semibold text-foreground">{debrief.sessionStats.roundsCompleted === 0 ? 'Not measured' : debrief.sessionStats.avgResponseTime === 0 ? '<1s' : `${debrief.sessionStats.avgResponseTime}s`}</span>
               </div>
               <div className="flex flex-col">
                 <span className="text-muted-foreground">Final Patience</span>
@@ -1959,8 +1967,8 @@ const GamifiedRoleplay: React.FC<GamifiedRoleplayProps> = ({
             <h3 className="font-semibold text-foreground mb-1">Ready to master every objection?</h3>
             <p className="text-sm text-muted-foreground mb-4">
               {remainingAttempts > 0
-                ? `You have ${remainingAttempts} round${remainingAttempts === 1 ? '' : 's'} left. Go unlimited with Pro for custom scenarios and detailed analytics.`
-                : `You're out of rounds. Grab another pack or go unlimited with Pro for custom scenarios and detailed analytics.`}
+                ? `You have ${remainingAttempts} round${remainingAttempts === 1 ? '' : 's'} left. Go unlimited with Solo for more practice and analytics.`
+                : `You're out of rounds. Upgrade to keep practicing.`}
             </p>
             <Button onClick={() => handleGoProCheckout('solo')} disabled={checkoutLoading} className="w-full bg-blue-600 hover:bg-blue-700 text-white">
               {checkoutLoading ? <><Loader2 className="w-4 h-4 mr-1 animate-spin" /> Processing...</> : <>Upgrade to Pro — $29/mo <ArrowRight className="w-4 h-4 ml-1" /></>}
@@ -1979,7 +1987,7 @@ const GamifiedRoleplay: React.FC<GamifiedRoleplayProps> = ({
         </div>
 
         {/* Upgrade Paywall Modal */}
-        <UpgradePaywallModal open={showPaywall} />
+        <UpgradePaywallModal open={showPaywall} onOpenChange={setShowPaywall} />
 
         {/* Contextual upgrade modal — fires AFTER user reads debrief, on continue action */}
         <Suspense fallback={null}>

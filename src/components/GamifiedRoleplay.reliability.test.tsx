@@ -342,7 +342,7 @@ describe('GamifiedRoleplay Phase 2A reliability', () => {
     await screen.findByText(OPENING);
     fireEvent.change(screen.getByPlaceholderText('Type your response…'),{target:{value:terminal==='HUNG_UP'?'Shut up and buy.':'Can we review the evidence together?'}});
     fireEvent.click(screen.getByRole('button',{name:'Send'}));
-    await screen.findByRole('heading',{name:terminal==='HUNG_UP'?'Prospect Hung Up':'Deal Won!'});
+    await screen.findByRole('heading',{name:terminal==='HUNG_UP'?'Prospect Hung Up':'Next Step Earned'});
     expect(screen.getByText(terminal==='HUNG_UP'?'Yes':'No')).toBeTruthy();
     if (terminal === 'HUNG_UP') {
       expect(screen.getAllByText('The prospect ended the call before a next step was earned.').length).toBeGreaterThan(0);
@@ -353,6 +353,39 @@ describe('GamifiedRoleplay Phase 2A reliability', () => {
     expect(completed).toHaveBeenCalledWith(expect.objectContaining({sessionStats:expect.objectContaining({state:terminal,turnCount:1,roundsCompleted:1,hungUp:terminal==='HUNG_UP',nextStepEarned:terminal==='NEXT_STEP_EARNED'})}));
     expect(screen.getByText(terminal==='HUNG_UP'?'30/100':'75/100')).toBeTruthy();
   });
+
+  it.each(['Using a Competitor', 'Bad Timing', 'Loop in Team'])(
+    'keeps a high %s grade separate from an agreed next step',
+    async (scenario) => {
+      const completed = vi.fn();
+      const reply = 'I see the potential value, but I am not agreeing to a meeting.';
+      vi.mocked(fetch).mockImplementation(async (url, init) => {
+        const payload = JSON.parse(String(init?.body));
+        if (String(url).includes('pitch-analysis')) {
+          return apiResult({ analysis: { overallScore: 85, strengths: ['Clear question'], improvements: [], recommendation: 'Confirm a next step' } });
+        }
+        return apiResult({ ...success(payload.turnId, reply), sessionId: payload.sessionId });
+      });
+
+      render(<GamifiedRoleplay compact isColdCallHook onComplete={completed} />);
+      fireEvent.click(screen.getByText(scenario));
+      fireEvent.click(screen.getByRole('button', { name: 'Start Roleplay' }));
+      const textbox = await screen.findByPlaceholderText('Type your response…');
+      await waitFor(() => expect(textbox).toBeEnabled());
+      fireEvent.change(textbox, { target: { value: 'What is one issue you would want solved?' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+      await screen.findByText(reply);
+      fireEvent.click(screen.getByRole('button', { name: 'End Session' }));
+
+      await screen.findByRole('heading', { name: 'Strong Round' });
+      expect(screen.queryByRole('heading', { name: /Next Step Earned|Meeting Booked|Deal Won/i })).toBeNull();
+      expect(completed).toHaveBeenCalledWith(expect.objectContaining({
+        score: 85,
+        won: false,
+        sessionStats: expect.objectContaining({ roundsCompleted: 1 }),
+      }));
+    },
+  );
 
   it.each([
     ['Budget', "This is Renee. I'll be straight with you"],

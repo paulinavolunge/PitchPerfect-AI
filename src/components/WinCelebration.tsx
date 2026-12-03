@@ -7,7 +7,7 @@
  * Sequence:
  *  1. Screen flashes green briefly
  *  2. Win sound plays (ascending chime)
- *  3. "Meeting Booked." fades in
+ *  3. "Next Step Earned." fades in
  *  4. Score reveals with animated counter
  *  5. Confetti particles burst
  *  6. Buttons appear: "Run it back" + "Try different objection"
@@ -171,7 +171,7 @@ export default function WinCelebration({
 
       {/* Main content */}
       <div className="relative z-10 text-center max-w-md mx-auto">
-        {/* "Meeting Booked." title */}
+        {/* "Next Step Earned." title */}
         <div
           className="transition-all duration-700 ease-out"
           style={{
@@ -180,13 +180,13 @@ export default function WinCelebration({
           }}
         >
           <p className="text-green-400 text-sm font-semibold tracking-[0.3em] uppercase mb-2">
-            Deal Closed
+            Prospect Agreed
           </p>
           <h1
             className="text-white font-bold leading-tight mb-1"
             style={{ fontSize: 'clamp(2rem, 8vw, 3.5rem)' }}
           >
-            Meeting Booked.
+            Next Step Earned.
           </h1>
           <div className="w-16 h-0.5 bg-green-500 mx-auto mt-4 mb-8 rounded-full" />
         </div>

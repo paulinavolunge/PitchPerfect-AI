@@ -384,7 +384,7 @@ const Index = () => {
                 </div>
                 <div className="text-center" style={{ marginTop: 40 }}>
                   <button className="pp-btn-primary pp-btn-lg" onClick={handleGetStartedClick}>
-                    Try It Free. Pick Your First Scenario →
+                    {user ? 'Pick Your First Scenario →' : 'Create a free account to pick a scenario →'}
                   </button>
                 </div>
               </div>
@@ -416,7 +416,7 @@ const Index = () => {
                 </div>
                 <div className="text-center" style={{ marginTop: 40 }}>
                   <button className="pp-btn-outline" onClick={() => navigate('/practice')}>
-                    Start With Any Scenario. Free →
+                    {user ? 'Choose a scenario →' : 'Sign up free to choose a scenario →'}
                   </button>
                 </div>
               </div>

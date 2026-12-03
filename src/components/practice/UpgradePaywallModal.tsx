@@ -11,9 +11,10 @@ import { trackEvent } from '@/utils/analytics';
 
 interface UpgradePaywallModalProps {
   open: boolean;
+  onOpenChange: (open: boolean) => void;
 }
 
-const UpgradePaywallModal: React.FC<UpgradePaywallModalProps> = ({ open }) => {
+const UpgradePaywallModal: React.FC<UpgradePaywallModalProps> = ({ open, onOpenChange }) => {
   const [loading, setLoading] = useState<string | null>(null);
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -51,19 +52,14 @@ const UpgradePaywallModal: React.FC<UpgradePaywallModalProps> = ({ open }) => {
   };
 
   return (
-    <Dialog open={open} onOpenChange={() => {}}>
-      <DialogContent
-        className="sm:max-w-lg [&>button]:hidden"
-        onPointerDownOutside={(e) => e.preventDefault()}
-        onEscapeKeyDown={(e) => e.preventDefault()}
-        onInteractOutside={(e) => e.preventDefault()}
-      >
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-lg max-h-[90dvh] overflow-y-auto">
         <DialogHeader className="text-center pb-2">
           <div className="mx-auto mb-3 w-14 h-14 rounded-full bg-primary/10 flex items-center justify-center">
             <Crown className="h-7 w-7 text-primary" />
           </div>
           <DialogTitle className="text-xl sm:text-2xl font-bold text-foreground">
-            You've used your free round!
+            No practice rounds left
           </DialogTitle>
           <DialogDescription className="text-sm sm:text-base text-muted-foreground mt-2">
             Ready to close more deals? Go unlimited to keep going.

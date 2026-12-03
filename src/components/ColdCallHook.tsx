@@ -322,7 +322,7 @@ const ColdCallHook: React.FC<ColdCallHookProps> = ({ open, onOpenChange }) => {
               <Trophy className="w-12 h-12 mx-auto text-primary mb-3" />
               <h2 className="text-2xl font-bold text-foreground mb-2">You already know what {lastScoreLabel} feels like. Want to find out what 95% sounds like?</h2>
               <p className="text-sm text-muted-foreground">
-                Your first attempt is saved. Get started to beat it.
+                Create a free account to practice more scenarios.
               </p>
             </div>
 

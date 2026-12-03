@@ -12,7 +12,7 @@ export interface ScorePaywallProps {
   starterPackUrl?: string;
   powerPackUrl?: string;
   unlimitedUrl?: string;
-  /** Dismiss the paywall (close X + "Try another free call" link). */
+  /** Dismiss the scorecard without starting another round. */
   onClose?: () => void;
   /** Open the existing signup flow. */
   onSignup?: () => void;
@@ -23,7 +23,7 @@ const DEFAULT_UNLIMITED_URL = 'https://buy.stripe.com/14A14pakJ7eq4NceFs5sA02';
 
 /**
  * Post-cold-call paywall. Shows the user's score + a handful of free
- * high-level bullets, then blurs the full scorecard behind a one-time
+ * high-level bullets, then offers the full scorecard as a one-time
  * payment CTA. NO signup, email field, or account creation — payment only.
  *
  * This component is intentionally a default export so the parent can
@@ -87,46 +87,16 @@ const ScorePaywall: React.FC<ScorePaywallProps> = ({
         ))}
       </ul>
 
-      {/* Locked scorecard (frosted glass) */}
-      <div className="relative rounded-xl overflow-hidden mb-6 border border-gray-200 bg-gray-50">
-        {/* Placeholder coaching lines sitting behind the blur */}
-        <div
-          className="p-5 space-y-3 select-none pointer-events-none"
-          aria-hidden="true"
-        >
-          <div>
-            <div className="text-[10px] tracking-widest text-gray-600 mb-1">DISCOVERY</div>
-            <p className="text-sm text-gray-600 leading-relaxed">
-              Your opener was strong, but you failed to establish pain before pitching the
-              product. This is why the prospect pushed back on price instead of…
-            </p>
-          </div>
-          <div>
-            <div className="text-[10px] tracking-widest text-gray-600 mb-1">
-              OBJECTION HANDLING
-            </div>
-            <p className="text-sm text-gray-600 leading-relaxed">
-              When the prospect said budget was an issue you pivoted to discount instead of
-              anchoring value. The fix is a 3-step reframe that top reps use to…
-            </p>
-          </div>
-          <div>
-            <div className="text-[10px] tracking-widest text-gray-600 mb-1">CLOSE</div>
-            <p className="text-sm text-gray-600 leading-relaxed">
-              You never asked for the next step. Closers convert 3× higher by using the
-              assumed-next-step technique, which sounds like…
-            </p>
-          </div>
+      {/* Explain what is locked without inventing feedback about this call. */}
+      <div className="rounded-xl mb-6 border border-gray-200 bg-gray-50 p-5 text-center">
+        <div className="text-3xl mb-1" aria-hidden="true">🔒</div>
+        <div className="text-[10px] tracking-[0.25em] font-bold text-gray-600">
+          FULL SCORECARD
         </div>
-
-        {/* Frosted overlay */}
-        <div className="absolute inset-0 backdrop-blur-md bg-white/70 flex flex-col items-center justify-center p-4 text-center">
-          <div className="text-3xl mb-1" aria-hidden="true">🔒</div>
-          <div className="text-[10px] tracking-[0.25em] font-bold text-gray-600">
-            FULL SCORECARD
-          </div>
-          <div className="text-xl sm:text-2xl font-black text-gray-900">LOCKED</div>
-        </div>
+        <div className="text-xl font-black text-gray-900">Locked</div>
+        <p className="mt-2 text-sm text-gray-600">
+          Unlock the detailed feedback for this round.
+        </p>
       </div>
 
       {/* Primary CTA */}
@@ -166,7 +136,7 @@ const ScorePaywall: React.FC<ScorePaywallProps> = ({
               onClick={onClose}
               className="text-xs sm:text-sm text-gray-700 hover:text-gray-900 underline underline-offset-2"
             >
-              Try another free call →
+              Back to homepage
             </button>
           )}
           {onSignup && (
@@ -175,7 +145,7 @@ const ScorePaywall: React.FC<ScorePaywallProps> = ({
               onClick={onSignup}
               className="text-xs sm:text-sm text-gray-700 hover:text-gray-900 underline underline-offset-2"
             >
-              Save your progress. Sign up free →
+              Create a free account to practice more →
             </button>
           )}
         </div>
