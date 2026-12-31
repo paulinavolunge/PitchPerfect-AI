@@ -14,6 +14,7 @@ const Practice = () => {
       <Navbar />
       <main className="min-h-screen bg-background pt-4 pb-12">
         <div className="container mx-auto px-4 max-w-4xl">
+          <h1 className="sr-only">AI Cold Call Practice and Objection-Handling Roleplay</h1>
           <GamifiedRoleplay />
         </div>
       </main>

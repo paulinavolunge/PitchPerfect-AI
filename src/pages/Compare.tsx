@@ -63,7 +63,7 @@ const Compare = () => {
         <main className="flex-grow pt-24 pb-12">
           <div className="container mx-auto px-4">
             <div className="max-w-4xl mx-auto">
-              <h1 className="text-3xl font-bold mb-2 text-deep-navy">Why not an enterprise sales tool instead?</h1>
+              <h1 className="text-3xl font-bold mb-2 text-deep-navy">Comparing AI Sales Roleplay Tools for Individual Reps</h1>
               <p className="text-deep-navy/80 mb-8">
                 Most AI roleplay tools are built for VPs buying seats for a whole team, with a demo call before you even get to try it. Your next objection isn't waiting for a sales cycle. Here's what changes when it's built for one rep instead, starting right now.
               </p>
