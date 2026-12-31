@@ -1,5 +1,6 @@
 
 import React from 'react';
+import { Helmet } from 'react-helmet-async';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import { Shield, Check, AlertTriangle, Info } from 'lucide-react';
@@ -8,6 +9,9 @@ import { Separator } from '@/components/ui/separator';
 const DataSafety = () => {
   return (
     <div className="min-h-screen flex flex-col">
+      <Helmet>
+        <link rel="canonical" href="https://pitchperfectai.ai/data-safety" />
+      </Helmet>
       <Navbar />
       <main className="flex-grow container mx-auto px-6 py-12">
         <div className="flex items-center gap-3 mb-8">

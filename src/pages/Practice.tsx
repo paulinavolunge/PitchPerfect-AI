@@ -9,6 +9,7 @@ const Practice = () => {
       <Helmet>
         <title>Rounds | PitchPerfect AI</title>
         <meta name="description" content="Beat the AI prospect. Handle real sales objections in a head-to-head round." />
+        <link rel="canonical" href="https://pitchperfectai.ai/practice" />
       </Helmet>
       <Navbar />
       <main className="min-h-screen bg-background pt-4 pb-12">

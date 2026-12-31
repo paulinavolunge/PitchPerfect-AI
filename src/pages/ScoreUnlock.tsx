@@ -204,6 +204,7 @@ const ScoreUnlock: React.FC = () => {
       <div className="min-h-screen bg-gray-900 text-white flex items-center justify-center px-4">
         <Helmet>
           <title>Unlocking your scorecard…. PitchPerfect AI</title>
+          <link rel="canonical" href="https://pitchperfectai.ai/scorecard-unlock" />
         </Helmet>
         <div className="text-center">
           <Loader2 className="w-10 h-10 animate-spin text-emerald-400 mx-auto mb-4" />
@@ -220,6 +221,7 @@ const ScoreUnlock: React.FC = () => {
       <div className="min-h-screen bg-gray-900 text-white flex items-center justify-center px-4">
         <Helmet>
           <title>Could not verify purchase. PitchPerfect AI</title>
+          <link rel="canonical" href="https://pitchperfectai.ai/scorecard-unlock" />
         </Helmet>
         <div className="max-w-md w-full text-center bg-gray-800/50 border border-gray-700 rounded-2xl p-8">
           <XCircle className="w-12 h-12 text-red-400 mx-auto mb-4" />
@@ -245,6 +247,7 @@ const ScoreUnlock: React.FC = () => {
       <Helmet>
         <title>You're in! PitchPerfect AI</title>
         <meta name="description" content="Your full scorecard is unlocked. Save your rounds by creating an account." />
+        <link rel="canonical" href="https://pitchperfectai.ai/scorecard-unlock" />
       </Helmet>
 
       <div className="max-w-2xl mx-auto px-4 py-8 sm:py-12 relative">

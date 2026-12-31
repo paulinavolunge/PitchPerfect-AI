@@ -55,7 +55,7 @@ const Compare = () => {
         <meta name="keywords" content="sales tool comparison, AI SDR tools, cold call practice, sales roleplay, objection handling practice" />
         <meta property="og:title" content="PitchPerfect AI vs Enterprise Sales Training Tools" />
         <meta property="og:description" content="No demo call, no seat minimum, no manager dashboard. Built for the rep, not the sales org." />
-        <link rel="canonical" href={`${window.location.origin}/compare`} />
+        <link rel="canonical" href="https://pitchperfectai.ai/compare" />
       </Helmet>
       
       <div className="min-h-screen flex flex-col">
