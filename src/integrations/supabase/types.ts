@@ -25,6 +25,7 @@ export type Database = {
           target_user_id: string | null
           user_agent: string | null
         }
+        ComputedFields: never
         Insert: {
           action_type: string
           admin_user_id: string
@@ -57,6 +58,7 @@ export type Database = {
           ip_address: unknown
           last_attempt: string | null
         }
+        ComputedFields: never
         Insert: {
           blocked_until?: string | null
           created_at?: string | null
@@ -80,21 +82,22 @@ export type Database = {
       budget_prospect_sessions: {
         Row: {
           created_at: string
-          document: Json
+          document: NonNullable<Json>
           id: string
           owner: string
           version: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
-          document: Json
+          document: NonNullable<Json>
           id: string
           owner: string
           version?: number
         }
         Update: {
           created_at?: string
-          document?: Json
+          document?: NonNullable<Json>
           id?: string
           owner?: string
           version?: number
@@ -113,6 +116,7 @@ export type Database = {
           user_id: string
           why_text: string | null
         }
+        ComputedFields: never
         Insert: {
           category?: string | null
           created_at?: string
@@ -157,6 +161,7 @@ export type Database = {
           table_accessed: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           accessed_at?: string
           client_info?: string | null
@@ -184,21 +189,22 @@ export type Database = {
       email_prospect_sessions: {
         Row: {
           created_at: string
-          document: Json
+          document: NonNullable<Json>
           id: string
           owner: string
           version: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
-          document: Json
+          document: NonNullable<Json>
           id: string
           owner: string
           version?: number
         }
         Update: {
           created_at?: string
-          document?: Json
+          document?: NonNullable<Json>
           id?: string
           owner?: string
           version?: number
@@ -213,6 +219,7 @@ export type Database = {
           user_agent: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           id?: string
           ip_address?: string | null
@@ -242,6 +249,7 @@ export type Database = {
           stripe_session_id: string
           stripe_subscription_id: string | null
         }
+        ComputedFields: never
         Insert: {
           consumed_at?: string | null
           consumed_user_id?: string | null
@@ -283,6 +291,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           audio_content?: string | null
           audio_url?: string | null
@@ -330,6 +339,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           completed_at?: string
           created_at?: string
@@ -376,6 +386,7 @@ export type Database = {
           timestamp: string | null
           user_agent: string | null
         }
+        ComputedFields: never
         Insert: {
           action: string
           changed_by: string
@@ -411,6 +422,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           content: string
           created_at?: string
@@ -443,6 +455,7 @@ export type Database = {
           severity_level: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           date?: string
@@ -473,6 +486,7 @@ export type Database = {
           user_agent: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           event_details?: Json | null
@@ -501,6 +515,7 @@ export type Database = {
           id: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           event_details?: Json | null
@@ -525,6 +540,7 @@ export type Database = {
           milestone_value: number | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           event_type: string
@@ -553,6 +569,7 @@ export type Database = {
           updated_at: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email: string
@@ -586,6 +603,7 @@ export type Database = {
           trigger: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           converted?: boolean
           created_at?: string
@@ -612,6 +630,7 @@ export type Database = {
           timestamp: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           credits_used: number
           feature_used: string
@@ -634,6 +653,7 @@ export type Database = {
           login_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: never
           login_at?: string
@@ -658,6 +678,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           feedback_details?: string | null
@@ -696,6 +717,7 @@ export type Database = {
           trial_used: boolean
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           credits_remaining?: number
@@ -732,6 +754,7 @@ export type Database = {
           role: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           assigned_at?: string | null
           assigned_by?: string | null
@@ -755,6 +778,7 @@ export type Database = {
           path: string | null
           visitor_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: never
@@ -780,6 +804,7 @@ export type Database = {
           user_id: string
           window_start: string
         }
+        ComputedFields: never
         Insert: {
           blocked_until?: string | null
           created_at?: string
@@ -813,6 +838,7 @@ export type Database = {
           title: string | null
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           content?: string | null
           created_at?: string | null
@@ -841,7 +867,10 @@ export type Database = {
         }
         Returns: Json
       }
-      check_privilege_escalation: { Args: never; Returns: undefined }
+      check_privilege_escalation: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       check_rate_limit: {
         Args: { p_action?: string; p_ip_address: unknown; p_user_id: string }
         Returns: Json
@@ -850,8 +879,14 @@ export type Database = {
         Args: { p_required_role?: string; p_user_id: string }
         Returns: boolean
       }
-      cleanup_expired_rate_limits: { Args: never; Returns: number }
-      cleanup_old_log_data: { Args: never; Returns: undefined }
+      cleanup_expired_rate_limits: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      cleanup_old_log_data: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       deduct_credits_and_log_usage: {
         Args: {
           p_credits_to_deduct: number
@@ -863,11 +898,17 @@ export type Database = {
       get_user_id_by_email: { Args: { p_email: string }; Returns: string }
       get_user_streak: { Args: { p_user_id: string }; Returns: number }
       get_user_weakest_area: { Args: { p_user_id: string }; Returns: string }
-      initialize_admin_system: { Args: never; Returns: undefined }
-      is_admin: { Args: never; Returns: boolean }
-      is_authenticated_user: { Args: never; Returns: boolean }
-      is_emergency_admin: { Args: never; Returns: boolean }
-      is_verified_admin: { Args: never; Returns: boolean }
+      initialize_admin_system: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      is_authenticated_user: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
+      is_emergency_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      is_verified_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       log_admin_activity: {
         Args: {
           p_action_type: string
@@ -902,7 +943,10 @@ export type Database = {
         }
         Returns: undefined
       }
-      safe_create_profile: { Args: never; Returns: undefined }
+      safe_create_profile: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       sanitize_error_message: {
         Args: { p_error_message: string }
         Returns: string
@@ -920,7 +964,7 @@ export type Database = {
         }
         Returns: Json
       }
-      security_health_check: { Args: never; Returns: Json }
+      security_health_check: { Args: Record<PropertyKey, never>; Returns: Json }
       validate_content_safety: {
         Args: { p_content: string; p_user_id?: string }
         Returns: Json
