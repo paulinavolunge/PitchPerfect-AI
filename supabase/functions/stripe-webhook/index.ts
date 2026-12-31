@@ -52,6 +52,34 @@ const CREDIT_PACK_BY_AMOUNT: Record<number, { credits: number; name: string }> =
   999: { credits: 15, name: "power" },    // $9.99 → 15 rounds
 };
 
+// Take back a one-time credit pack after a full refund or a lost dispute.
+// Subscriptions never match: their Checkout Sessions carry no payment_intent.
+async function reverseCreditPack(
+  stripe: Stripe,
+  supabase: ReturnType<typeof createClient>,
+  paymentIntent: string | Stripe.PaymentIntent | null,
+  reason: string,
+) {
+  const paymentIntentId = typeof paymentIntent === "string" ? paymentIntent : paymentIntent?.id;
+  if (!paymentIntentId) return;
+  const { data: sessions } = await stripe.checkout.sessions.list({
+    payment_intent: paymentIntentId,
+    limit: 1,
+  });
+  const session = sessions[0];
+  if (!session || session.mode !== "payment") {
+    console.log(`${reason}: ${paymentIntentId} is not a credit-pack purchase; nothing to reverse.`);
+    return;
+  }
+  // Idempotent and atomic in the database, so Stripe retries are safe.
+  const { data, error } = await supabase.rpc("reverse_credit_pack", {
+    p_stripe_session_id: session.id,
+    p_reason: reason,
+  });
+  if (error) throw error;
+  console.log(`${reason}: session ${session.id} ->`, JSON.stringify(data));
+}
+
 serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
@@ -189,7 +217,7 @@ serve(async (req) => {
             { p_email: subEmail },
           );
           if (subLookupErr) {
-            console.error(`Email lookup failed for ${subEmail}:`, subLookupErr);
+            console.error(`Email lookup failed for session ${session.id}:`, subLookupErr);
           }
 
           const subExistingUserId = (subResolvedId as string | null) ?? null;
@@ -228,7 +256,7 @@ serve(async (req) => {
             );
           } else {
             console.log(
-              `No user yet for ${subEmail}; queued Unlimited Pro activation in pending_credits.`,
+              `No user yet for session ${session.id}; queued Unlimited Pro activation in pending_credits.`,
             );
           }
           break;
@@ -281,7 +309,7 @@ serve(async (req) => {
             { p_email: email },
           );
           if (lookupErr) {
-            console.error(`Email lookup failed for ${email}:`, lookupErr);
+            console.error(`Email lookup failed for session ${session.id}:`, lookupErr);
           }
 
           const existingUserId = (resolvedId as string | null) ?? null;
@@ -334,7 +362,7 @@ serve(async (req) => {
             );
           } else {
             console.log(
-              `No user yet for ${email}; holding ${pack.credits} ${pack.name} credits in pending_credits for signup.`,
+              `No user yet for session ${session.id}; holding ${pack.credits} ${pack.name} credits in pending_credits for signup.`,
             );
           }
           break;
@@ -428,6 +456,24 @@ serve(async (req) => {
       case "invoice.payment_failed": {
         const invoice = event.data.object as Stripe.Invoice;
         console.warn(`Payment failed for invoice ${invoice.id}`);
+        break;
+      }
+
+      case "charge.refunded": {
+        const charge = event.data.object as Stripe.Charge;
+        // `refunded` is only true once the whole charge is refunded.
+        if (!charge.refunded) {
+          console.warn(`Partial refund on ${charge.id}; credits left unchanged.`);
+          break;
+        }
+        await reverseCreditPack(stripe, supabase, charge.payment_intent, "refund");
+        break;
+      }
+
+      case "charge.dispute.closed": {
+        const dispute = event.data.object as Stripe.Dispute;
+        if (dispute.status !== "lost") break;
+        await reverseCreditPack(stripe, supabase, dispute.payment_intent, "dispute_lost");
         break;
       }
 

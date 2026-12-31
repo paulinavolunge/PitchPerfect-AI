@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.177.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { corsHeaders } from "../_shared/cors.ts";
+import { checkRateLimit, getClientIp, rateLimitResponse } from "../_shared/rateLimit.ts";
 
 const WINDOW_MINUTES = 5;
 const MAX_VISITOR_ID_LEN = 64;
@@ -12,6 +13,10 @@ serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { status: 204, headers });
   }
+
+  // The badge pings twice a minute per tab; this leaves room for shared offices.
+  const rl = checkRateLimit(`ping:${getClientIp(req)}`, 60, 60_000);
+  if (!rl.allowed) return rateLimitResponse(rl, headers as Record<string, string>);
 
   const supabase = createClient(
     Deno.env.get("SUPABASE_URL")!,

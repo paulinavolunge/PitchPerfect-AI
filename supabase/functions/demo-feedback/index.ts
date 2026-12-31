@@ -1,6 +1,7 @@
 import "https://deno.land/x/xhr@0.1.0/mod.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { enforceQuota } from "../_shared/quota.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': Deno.env.get('ALLOWED_ORIGINS') || 'https://yourdomain.com',
@@ -108,7 +109,10 @@ serve(async (req) => {
       );
     }
 
-    console.log('Demo feedback request:', { inputType, isGuest: !user, ip: clientIp });
+    console.log('Demo feedback request:', { inputType, isGuest: !user });
+
+    const denied = await enforceQuota(req, user, 'demo', 1, corsHeaders);
+    if (denied) return denied;
 
     const systemPrompt = `You are an expert sales coach providing feedback on demo responses. 
 
@@ -156,8 +160,6 @@ Focus on sales communication best practices:
 
     const data = await apiResponse.json();
     const feedback = data.choices[0].message.content;
-
-    console.log('Generated feedback:', feedback);
 
     return new Response(JSON.stringify({
       feedback,

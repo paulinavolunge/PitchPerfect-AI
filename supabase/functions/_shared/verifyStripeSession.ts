@@ -17,10 +17,11 @@ export function createVerifyStripeSessionHandler(retrieve: (id: string) => Promi
     try {
       const { session_id } = await req.json().catch(() => ({}));
       if (!session_id || typeof session_id !== 'string') return json({ error: 'Missing session_id' }, 400);
+      if (!/^cs_[A-Za-z0-9_]{5,200}$/.test(session_id)) return json({ error: 'Verification failed' }, 400);
       const session = await retrieve(session_id);
       return json({
-        // Preserve existing unlock semantics; credit fulfillment remains webhook-owned.
-        paid: session.payment_status === 'paid' || session.status === 'complete',
+        // `complete` alone can still be unpaid. Credit fulfillment remains webhook-owned.
+        paid: session.payment_status === 'paid' || session.payment_status === 'no_payment_required',
         mode: session.mode ?? null,
         amountTotal: session.amount_total ?? null,
         productLabel: session.mode === 'subscription' ? 'Unlimited Pro'

@@ -2,6 +2,7 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { fetchOpenAI } from "../_shared/openaiRetry.ts";
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { checkRateLimit, getClientIp, rateLimitResponse } from "../_shared/rateLimit.ts";
+import { enforceQuota } from "../_shared/quota.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -58,14 +59,17 @@ serve(async (req) => {
       throw new Error('No audio data provided');
     }
 
-    // Cap base64 payload to ~8 MB (≈6 MB raw audio) to prevent abuse.
-    const MAX_AUDIO_B64 = 8 * 1024 * 1024;
+    // Cap base64 payload: ~3 MB for guests, ~8 MB for signed-in users.
+    const MAX_AUDIO_B64 = (user && !user.is_anonymous ? 8 : 3) * 1024 * 1024;
     if (audio.length > MAX_AUDIO_B64) {
       return new Response(
         JSON.stringify({ error: 'Audio payload too large' }),
         { status: 413, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
+
+    const denied = await enforceQuota(req, user, 'stt', 1, corsHeaders);
+    if (denied) return denied;
 
     console.log('Processing voice transcription for:', callerId);
 

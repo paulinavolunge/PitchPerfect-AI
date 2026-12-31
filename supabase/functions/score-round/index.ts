@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { enforceQuota } from "../_shared/quota.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -158,6 +159,14 @@ serve(async (req) => {
         status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });
     }
+
+    if (typeof audio !== 'string' || audio.length > 12 * 1024 * 1024) {
+      return new Response(JSON.stringify({ error: 'Audio payload too large' }), {
+        status: 413, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+    const denied = await enforceQuota(req, authData.user, 'scoring', 1, corsHeaders);
+    if (denied) return denied;
 
     const durationSeconds = roundMeta?.duration_seconds ?? 0;
     const resolvedUserId = authedUserId;

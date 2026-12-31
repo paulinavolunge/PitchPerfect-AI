@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { checkRateLimit, getClientIp, rateLimitResponse } from "../_shared/rateLimit.ts";
+import { enforceQuota } from "../_shared/quota.ts";
 
 import { prospectRequest } from "../_shared/prospect/adapter.ts";
 import { budgetRequest } from "../_shared/budget/adapter.ts";
@@ -62,7 +63,7 @@ serve(async (req) => {
 
     const rawBody = await req.text();
     
-    if (rawBody.length > 10 * 1024 * 1024) {
+    if (rawBody.length > 256 * 1024) {
       return new Response(
         JSON.stringify({ error: 'Request body too large' }),
         { status: 413, headers: corsHeaders }
@@ -86,8 +87,21 @@ serve(async (req) => {
       turnId,
     } = parsedBody;
 
+    // Bound caller-supplied text so one request cannot buy a huge prompt.
+    const clip = (value: unknown, max: number) => typeof value === 'string' && value.length > max;
+    if (clip(userInput, 4000) || [customProduct, customBuyerTitle, customIndustry, customObjection, prospectName, voiceStyle,
+      scenario?.objection, scenario?.industry, scenario?.difficulty, scenario?.contactName].some((v) => clip(v, 500))
+      || (Array.isArray(conversationHistory) && (conversationHistory.length > 200 || conversationHistory.some((m: any) => clip(m?.text, 4000))))) {
+      return new Response(JSON.stringify({ error: 'Input too long' }), { status: 413, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+    }
+
     const emailEngine = scenario?.standardId === 'email' && scenario?.objection === 'Send Me an Email';
     if (activityHeader && ((!emailEngine && scenario?.objection !== 'Budget') || !isReversedRole || customProduct || customBuyerTitle || customIndustry || customObjection || !['pause','resume','tick','close','engaged'].includes(parsedBody.budgetAction))) return new Response('{}',{status:400,headers:corsHeaders});
+    // Timer/close activity never calls the AI, so only real turns are counted.
+    if (!activityHeader) {
+      const denied = await enforceQuota(req, user, 'roleplay', 1, corsHeaders);
+      if (denied) return denied;
+    }
     // Budget and validated standard Email use server sessions; custom/other routes stay unchanged.
     if ((scenario?.objection === 'Budget' || emailEngine) && isReversedRole && !(customProduct || customBuyerTitle || customIndustry || customObjection)) {
       if (typeof parsedBody.budgetToken !== 'string' || !/^[a-f0-9]{64}$/.test(parsedBody.budgetToken)) {
@@ -101,7 +115,8 @@ serve(async (req) => {
       return new Response(JSON.stringify({...result as object,requestId:crypto.randomUUID()}), {headers:{...corsHeaders,'Content-Type':'application/json'}});
     }
 
-    console.log('Roleplay AI request:', { userInput, scenario, voiceStyle, isReversedRole, customProduct, prospectName, historyLen: Array.isArray(conversationHistory) ? conversationHistory.length : 0 });
+    // Never log what people type: it can contain contact details.
+    console.log('Roleplay AI request:', { isReversedRole, isCustom: !!customProduct, historyLen: Array.isArray(conversationHistory) ? conversationHistory.length : 0 });
 
     const isCustom = !!(customProduct || customBuyerTitle || customIndustry || customObjection);
     let standardPersona = null;

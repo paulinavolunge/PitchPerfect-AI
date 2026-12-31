@@ -3,6 +3,7 @@ import { fetchOpenAI } from "../_shared/openaiRetry.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { checkRateLimit, getClientIp, rateLimitResponse } from "../_shared/rateLimit.ts";
+import { enforceQuota } from "../_shared/quota.ts";
 
 const corsHeaders = {
 'Access-Control-Allow-Origin': '*',
@@ -58,8 +59,7 @@ serve(async (req) => {
 
     const rawBody = await req.text();
 
-    // Cap payload: 1 MB for guests, 50 MB for authenticated users.
-    const MAX_BODY = user ? 50 * 1024 * 1024 : 1 * 1024 * 1024;
+    const MAX_BODY = 256 * 1024;
     if (rawBody.length > MAX_BODY) {
       return new Response(
         JSON.stringify({ error: 'Request body too large' }),
@@ -74,11 +74,20 @@ serve(async (req) => {
       userContext = {}
     } = JSON.parse(rawBody);
 
-    console.log('Pitch analysis request:', { transcript, practiceMode, scenario });
+    // Never log transcripts: they can contain contact details.
+    console.log('Pitch analysis request:', { practiceMode, transcriptLength: transcript?.length ?? 0 });
 
-    if (!transcript || transcript.trim().length === 0) {
+    if (typeof transcript !== 'string' || transcript.trim().length === 0) {
       throw new Error('No transcript provided for analysis');
     }
+
+    if (transcript.length > 40_000 || [scenario?.industry, scenario?.objection, scenario?.difficulty]
+      .some((v) => typeof v === 'string' && v.length > 500)) {
+      return new Response(JSON.stringify({ error: 'Transcript too long' }),
+        { status: 413, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+    }
+    const denied = await enforceQuota(req, user, 'scoring', 1, corsHeaders);
+    if (denied) return denied;
 
     const systemPrompt = `You are an expert sales coach and pitch analysis AI. Analyze the following sales pitch and provide detailed, actionable feedback.
 
@@ -147,8 +156,6 @@ Provide detailed analysis and scoring as requested.`;
     const data = await response.json();
     const analysisText = data.choices[0].message.content;
     
-    console.log('Raw AI analysis:', analysisText);
-    
     let analysis;
     try {
       analysis = JSON.parse(analysisText);
@@ -176,8 +183,6 @@ Provide detailed analysis and scoring as requested.`;
         Object.values(analysis.categories || {}).reduce((sum: number, cat: any) => sum + (cat.score || 7), 0) * 2
       );
     }
-
-    console.log('Processed analysis result:', analysis);
 
     return new Response(JSON.stringify({ 
       analysis,

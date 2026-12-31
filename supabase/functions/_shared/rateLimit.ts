@@ -5,9 +5,13 @@ type Bucket = { count: number; resetAt: number };
 const buckets = new Map<string, Bucket>();
 
 export function getClientIp(req: Request): string {
+  // x-forwarded-for can start with a value the caller made up, so prefer the
+  // address set by the network edge.
+  const edge = req.headers.get("cf-connecting-ip") || req.headers.get("x-real-ip");
+  if (edge) return edge.trim();
   const fwd = req.headers.get("x-forwarded-for");
   if (fwd) return fwd.split(",")[0].trim();
-  return req.headers.get("x-real-ip") || "unknown";
+  return "unknown";
 }
 
 export interface RateLimitResult {

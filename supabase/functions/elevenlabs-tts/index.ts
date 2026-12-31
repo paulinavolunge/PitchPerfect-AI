@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { checkRateLimit, getClientIp, rateLimitResponse } from "../_shared/rateLimit.ts";
+import { enforceQuota } from "../_shared/quota.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -8,6 +9,10 @@ const corsHeaders = {
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
   'Access-Control-Max-Age': '86400',
 };
+
+// Only the voices the app uses. Anything else falls back to the default.
+const DEFAULT_VOICE = 'CwhRBWXzGAHq8TQ4Fs17'; // Roger
+const ALLOWED_VOICES = new Set([DEFAULT_VOICE, '21m00Tcm4TlvDq8ikWAM', 'nPczCjzI2devNBz1zQrb']);
 
 const verifyAuth = async (request: Request) => {
   const token = request.headers.get('authorization')?.replace('Bearer ', '');
@@ -68,8 +73,10 @@ serve(async (req) => {
       );
     }
 
-    // Default voice: Roger (CwhRBWXzGAHq8TQ4Fs17) — natural, professional
-    const selectedVoiceId = voiceId || 'CwhRBWXzGAHq8TQ4Fs17';
+    const denied = await enforceQuota(req, user, 'tts', cleanText.length, corsHeaders);
+    if (denied) return denied;
+
+    const selectedVoiceId = ALLOWED_VOICES.has(voiceId) ? voiceId : DEFAULT_VOICE;
 
     // output_format is an ElevenLabs query parameter, not a body field.
     // mp3_44100_128 = 44.1kHz, 128kbps MP3 — the highest-quality standard
