@@ -18,7 +18,7 @@ it('valid purchase unlocks with no email returned',async()=>{
 it('signup uses buyer-entered checkout email, not response data',async()=>{
   mocks.signUp.mockResolvedValue({data:{user:{id:'test'},session:null},error:null});mount();
   fireEvent.change(await screen.findByLabelText('Checkout email'),{target:{value:'buyer@example.com'}});
-  fireEvent.change(screen.getByPlaceholderText('At least 6 characters'),{target:{value:'test-password'}});
+  fireEvent.change(screen.getByPlaceholderText('At least 8 characters'),{target:{value:'test-password'}});
   fireEvent.click(screen.getByRole('button',{name:/Create Account/}));
   await waitFor(()=>expect(mocks.signUp).toHaveBeenCalledWith(expect.objectContaining({email:'buyer@example.com'})));
 });

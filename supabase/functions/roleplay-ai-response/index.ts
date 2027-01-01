@@ -2,6 +2,7 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { checkRateLimit, getClientIp, rateLimitResponse } from "../_shared/rateLimit.ts";
 import { enforceQuota } from "../_shared/quota.ts";
+import { DATA_RULE, promptText } from "../_shared/promptText.ts";
 
 import { prospectRequest } from "../_shared/prospect/adapter.ts";
 import { budgetRequest } from "../_shared/budget/adapter.ts";
@@ -99,7 +100,7 @@ serve(async (req) => {
     if (activityHeader && ((!emailEngine && scenario?.objection !== 'Budget') || !isReversedRole || customProduct || customBuyerTitle || customIndustry || customObjection || !['pause','resume','tick','close','engaged'].includes(parsedBody.budgetAction))) return new Response('{}',{status:400,headers:corsHeaders});
     // Timer/close activity never calls the AI, so only real turns are counted.
     if (!activityHeader) {
-      const denied = await enforceQuota(req, user, 'roleplay', 1, corsHeaders);
+      const denied = await enforceQuota(req, user, 'roleplay', 1, corsHeaders, sessionId);
       if (denied) return denied;
     }
     // Budget and validated standard Email use server sessions; custom/other routes stay unchanged.
@@ -129,11 +130,21 @@ serve(async (req) => {
     // System prompt is built server-side only. We intentionally do NOT accept a
     // client-supplied systemPromptOverride — that would let any unauthenticated
     // caller jailbreak the AI's persona / content policies.
+    const safeScenario = {
+      objection: promptText(scenario?.objection) ?? 'general concerns',
+      industry: promptText(scenario?.industry, 60) ?? 'general',
+      difficulty: promptText(scenario?.difficulty, 20) ?? 'medium',
+      contactName: promptText(scenario?.contactName, 60),
+    };
     const systemPrompt = isReversedRole 
         ? (standardPersona ? legacySystemPrompt(standardPersona) : isCustom
-          ? createCustomProspectPrompt({ customProduct, customBuyerTitle, customIndustry, customObjection, prospectName })
-          : createProspectSystemPrompt(scenario, voiceStyle))
-      : createSalespersonSystemPrompt(scenario, voiceStyle);
+          ? createCustomProspectPrompt({
+              customProduct: promptText(customProduct), customBuyerTitle: promptText(customBuyerTitle, 80),
+              customIndustry: promptText(customIndustry, 80), customObjection: promptText(customObjection, 200),
+              prospectName: promptText(prospectName, 60),
+            }) + DATA_RULE
+          : createProspectSystemPrompt(safeScenario, '') + DATA_RULE)
+      : createSalespersonSystemPrompt(safeScenario, promptText(voiceStyle, 30) ?? 'professional') + DATA_RULE;
 
     // Send the full conversation history (capped to keep tokens sane) so the
     // prospect responds contextually instead of acting like each turn is new.

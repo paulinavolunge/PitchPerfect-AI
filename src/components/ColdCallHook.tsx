@@ -127,8 +127,18 @@ const ColdCallHook: React.FC<ColdCallHookProps> = ({ open, onOpenChange }) => {
   }, [open, phase]);
 
   const { toast } = useToast();
-  const { user } = useAuth();
+  const { user, isPremium, creditsRemaining } = useAuth();
   const navigate = useNavigate();
+
+  // The free taste is for visitors. Signed-in members without credits go to
+  // /practice, which explains how to get more, instead of a call that can't start.
+  const memberWithoutCredits = !!user && !isPremium && (creditsRemaining ?? 0) <= 0;
+  useEffect(() => {
+    if (!open || phase !== 'roleplay' || !memberWithoutCredits) return;
+    onOpenChange(false);
+    navigate('/practice');
+    // Only decide when the dialog opens: the last credit is spent mid-round.
+  }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const presetScenario = {
     objectionLabel: 'Cold Call',
@@ -370,11 +380,11 @@ const ColdCallHook: React.FC<ColdCallHookProps> = ({ open, onOpenChange }) => {
                 />
                 <input
                   type="password"
-                  placeholder="Password (min 6 characters)"
+                  placeholder="Password (min 8 characters)"
                   value={signupPassword}
                   onChange={(e) => setSignupPassword(e.target.value)}
                   required
-                  minLength={6}
+                  minLength={8}
                   className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring"
                 />
                 <Button

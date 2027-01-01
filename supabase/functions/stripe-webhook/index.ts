@@ -52,6 +52,21 @@ const CREDIT_PACK_BY_AMOUNT: Record<number, { credits: number; name: string }> =
   999: { credits: 15, name: "power" },    // $9.99 → 15 rounds
 };
 
+// A subscription event may only change the account whose current plan it is.
+async function isCurrentPlan(
+  supabase: ReturnType<typeof createClient>,
+  userId: string,
+  subscriptionId: string,
+): Promise<boolean> {
+  const { data, error } = await supabase
+    .from("user_profiles").select("stripe_subscription_id").eq("id", userId).maybeSingle();
+  if (error) throw error;
+  const current = data?.stripe_subscription_id as string | null | undefined;
+  if (!current || current === subscriptionId) return true;
+  console.warn(`Ignoring event for ${subscriptionId}: not the current plan of ${userId}.`);
+  return false;
+}
+
 // Take back a one-time credit pack after a full refund or a lost dispute.
 // Subscriptions never match: their Checkout Sessions carry no payment_intent.
 async function reverseCreditPack(
@@ -223,6 +238,25 @@ serve(async (req) => {
           const subExistingUserId = (subResolvedId as string | null) ?? null;
 
           if (subExistingUserId) {
+            // Checkout only proves someone typed this email, so a payment link
+            // must never replace a plan the account already has.
+            const { data: current, error: currentErr } = await supabase
+              .from("user_profiles")
+              .select("is_premium, stripe_subscription_id")
+              .eq("id", subExistingUserId)
+              .maybeSingle();
+            if (currentErr) throw currentErr;
+            if (current?.is_premium && current.stripe_subscription_id !== session.subscription) {
+              console.warn(
+                `REVIEW: session ${session.id} paid for a second plan on account ${subExistingUserId}; existing plan kept.`,
+              );
+              await supabase
+                .from("pending_credits")
+                .update({ consumed_at: new Date().toISOString(), consumed_user_id: subExistingUserId })
+                .eq("stripe_session_id", session.id);
+              break;
+            }
+
             const { error: subUpdateErr } = await supabase
               .from("user_profiles")
               .update({
@@ -381,6 +415,7 @@ serve(async (req) => {
           );
           break;
         }
+        if (!(await isCurrentPlan(supabase, userId, subscription.id))) break;
         const isActive = ["active", "trialing"].includes(subscription.status);
         const { error: updErr } = await supabase
           .from("user_profiles")
@@ -406,6 +441,7 @@ serve(async (req) => {
           );
           break;
         }
+        if (!(await isCurrentPlan(supabase, userId, subscription.id))) break;
         const { error: delErr } = await supabase
           .from("user_profiles")
           .update({
@@ -436,6 +472,7 @@ serve(async (req) => {
           );
           break;
         }
+        if (!(await isCurrentPlan(supabase, userId, sub.id))) break;
         const productType = sub.metadata?.product_type || "solo";
         const credits = PLAN_CREDITS[productType] || 9999;
         const { error: invErr } = await supabase

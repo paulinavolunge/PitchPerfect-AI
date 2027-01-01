@@ -129,10 +129,10 @@ const ScoreUnlock: React.FC = () => {
   const handleCreateAccount = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email.trim() || !password) return;
-    if (password.length < 6) {
+    if (password.length < 8) {
       toast({
         title: 'Password too short',
-        description: 'Use at least 6 characters.',
+        description: 'Use at least 8 characters.',
         variant: 'destructive',
       });
       return;
@@ -395,8 +395,8 @@ const ScoreUnlock: React.FC = () => {
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="At least 6 characters"
-                minLength={6}
+                placeholder="At least 8 characters"
+                minLength={8}
                 required
                 autoFocus
                 className="w-full rounded-lg bg-gray-800/70 border border-gray-700 px-3 py-2.5 text-sm text-white placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
@@ -405,7 +405,7 @@ const ScoreUnlock: React.FC = () => {
 
             <Button
               type="submit"
-              disabled={submitting || !email.trim() || password.length < 6}
+              disabled={submitting || !email.trim() || password.length < 8}
               className="w-full bg-gradient-to-r from-green-400 to-emerald-500 hover:from-green-500 hover:to-emerald-600 text-gray-900 font-extrabold py-5 text-base"
             >
               {submitting ? (

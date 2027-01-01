@@ -145,7 +145,7 @@ const UpdatePassword = () => {
 
   const getPasswordRequirements = (password: string) => {
     return [
-      { text: "At least 6 characters", met: password.length >= 6 },
+      { text: "At least 8 characters", met: password.length >= 8 },
       { text: "One uppercase letter", met: /[A-Z]/.test(password) },
       { text: "One lowercase letter", met: /[a-z]/.test(password) },
       { text: "One number", met: /[0-9]/.test(password) },

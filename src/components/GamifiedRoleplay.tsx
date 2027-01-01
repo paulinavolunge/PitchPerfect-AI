@@ -1044,6 +1044,7 @@ const GamifiedRoleplay: React.FC<GamifiedRoleplayProps> = ({
         },
         body: JSON.stringify({
           transcript,
+          sessionId: sessionIdRef.current,
           practiceMode: inputMode,
           scenario: {
             objection: isCustomMode && customScenario ? customScenario.objection : (selectedObjection?.id || 'general'),

@@ -352,11 +352,11 @@ const Signup = () => {
                     data-testid="password-input"
                     value={formData.password}
                     onChange={handleInputChange}
-                    placeholder="Create a password"
+                    placeholder="Create a password (min 8 characters)"
                     aria-label="Password"
                     className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-brand-blue"
                     required
-                    minLength={6}
+                    minLength={8}
                   />
                 </div>
               </div>
@@ -376,7 +376,7 @@ const Signup = () => {
                     aria-label="Confirm Password"
                     className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-brand-blue"
                     required
-                    minLength={6}
+                    minLength={8}
                   />
                 </div>
               </div>

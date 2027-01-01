@@ -179,8 +179,6 @@ serve(async (req) => {
 
     console.log("[send-feedback-email] Email sent:", {
       id: (result as any)?.data?.id || (result as any)?.id,
-      userId: user.id,
-      ip: clientIp,
     });
 
     return new Response(
