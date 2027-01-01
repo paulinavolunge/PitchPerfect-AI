@@ -48,6 +48,71 @@ export type Database = {
         }
         Relationships: []
       }
+      ai_rounds: {
+        Row: {
+          acknowledged_at: string | null
+          charged_at: string | null
+          created_at: string
+          id: string
+          last_used_at: string
+          scores: number
+          session_key: string | null
+          stt_calls: number
+          subject: string
+          tts_chars: number
+          turns: number
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          acknowledged_at?: string | null
+          charged_at?: string | null
+          created_at?: string
+          id?: string
+          last_used_at?: string
+          scores?: number
+          session_key?: string | null
+          stt_calls?: number
+          subject: string
+          tts_chars?: number
+          turns?: number
+          user_id?: string | null
+        }
+        Update: {
+          acknowledged_at?: string | null
+          charged_at?: string | null
+          created_at?: string
+          id?: string
+          last_used_at?: string
+          scores?: number
+          session_key?: string | null
+          stt_calls?: number
+          subject?: string
+          tts_chars?: number
+          turns?: number
+          user_id?: string | null
+        }
+        Relationships: []
+      }
+      ai_usage_daily: {
+        Row: {
+          bucket: string
+          day: string
+          units: number
+        }
+        ComputedFields: never
+        Insert: {
+          bucket: string
+          day: string
+          units: number
+        }
+        Update: {
+          bucket?: string
+          day?: string
+          units?: number
+        }
+        Relationships: []
+      }
       auth_rate_limits: {
         Row: {
           blocked_until: string | null
@@ -245,6 +310,8 @@ export type Database = {
           email: string
           id: string
           purchase_type: string
+          reversal_reason: string | null
+          reversed_at: string | null
           stripe_customer_id: string | null
           stripe_session_id: string
           stripe_subscription_id: string | null
@@ -258,6 +325,8 @@ export type Database = {
           email: string
           id?: string
           purchase_type?: string
+          reversal_reason?: string | null
+          reversed_at?: string | null
           stripe_customer_id?: string | null
           stripe_session_id: string
           stripe_subscription_id?: string | null
@@ -270,6 +339,8 @@ export type Database = {
           email?: string
           id?: string
           purchase_type?: string
+          reversal_reason?: string | null
+          reversed_at?: string | null
           stripe_customer_id?: string | null
           stripe_session_id?: string
           stripe_subscription_id?: string | null
@@ -859,6 +930,16 @@ export type Database = {
       }
     }
     Functions: {
+      admit_ai_round: {
+        Args: {
+          p_cost: number
+          p_feature: string
+          p_session: string
+          p_subject: string
+          p_user_id: string
+        }
+        Returns: string
+      }
       atomic_deduct_credits: {
         Args: {
           p_credits_to_deduct?: number
@@ -887,6 +968,16 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: undefined
       }
+      consume_ai_quota: {
+        Args: {
+          p_cost: number
+          p_feature: string
+          p_global_limit?: number
+          p_limit: number
+          p_subject: string
+        }
+        Returns: boolean
+      }
       deduct_credits_and_log_usage: {
         Args: {
           p_credits_to_deduct: number
@@ -898,6 +989,10 @@ export type Database = {
       get_user_id_by_email: { Args: { p_email: string }; Returns: string }
       get_user_streak: { Args: { p_user_id: string }; Returns: number }
       get_user_weakest_area: { Args: { p_user_id: string }; Returns: string }
+      grant_pending_purchases: {
+        Args: { p_user_id: string }
+        Returns: undefined
+      }
       initialize_admin_system: {
         Args: Record<PropertyKey, never>
         Returns: undefined
@@ -942,6 +1037,10 @@ export type Database = {
           p_user_id?: string
         }
         Returns: undefined
+      }
+      reverse_credit_pack: {
+        Args: { p_reason: string; p_stripe_session_id: string }
+        Returns: Json
       }
       safe_create_profile: {
         Args: Record<PropertyKey, never>
